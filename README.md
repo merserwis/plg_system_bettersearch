@@ -3,7 +3,7 @@
 [![Joomla Version](https://img.shields.io/badge/Joomla-6.x-blue?style=for-the-badge&logo=joomla)](https://www.joomla.org)
 [![PHP Version](https://img.shields.io/badge/PHP-8.2%20--%208.5-777BB4?style=for-the-badge&logo=php)](https://www.php.net)
 [![Gridbox](https://img.shields.io/badge/Balbooa%20Gridbox-2.20.3.1%20(Store)-orange?style=for-the-badge)](https://www.balbooa.com/joomla-gridbox)
-[![Version](https://img.shields.io/badge/Release-v1.11.0-brightgreen?style=for-the-badge)](https://github.com/merserwis/plg_system_bettersearch/releases)
+[![Version](https://img.shields.io/badge/Release-v2.0.0-brightgreen?style=for-the-badge)](https://github.com/merserwis/plg_system_bettersearch/releases)
 [![License](https://img.shields.io/badge/License-GPL--3.0-green?style=for-the-badge)](https://www.gnu.org/licenses/gpl-3.0.html)
 
 A native Joomla 6 extension that replaces the **Balbooa Gridbox store search** — the live results under the search fields and the search results page — with a search that finds products **the way shoppers type them**, from its own index.
@@ -566,6 +566,8 @@ The live results of the module field use the settings of the plugin.
 
 ## 🧪 Verification & Testing
 
+Version 2.0.0 was tested on **Gridbox 3.0.0 and Gridbox 2.20.5** with `tools/gridbox_check.py` (prices, a second currency, overlapping sales and badges compared with Gridbox's own) and `tools/gridbox_browser_check.mjs` (magnifier, microphone, *Add to cart* with the cart count and the conversion), on copies of the store.
+
 Versions 1.0.0 to 1.5.0 were tested on **Joomla 6.1.3 with PHP 8.5.10**, MySQL 8.0 and **Gridbox 2.20.3.1**, with **636 real products** of a measurement equipment store (179 categories, product codes, prices, variations, a select field and a text field), a blog app, unpublished and registered-only products.
 
 1. **Model codes** — `MI 3155`, `MI3155`, `MI-3155`, `mi.3155` and `metrel mi 3155` return the same product first; `MPI 530` = `MPI530`; `ht 7051` = `HT7051`; `eurotest xd` = *EurotestXD*; `miernik izolacji 5 kv` = `5kv`.
@@ -617,7 +619,7 @@ The plugin always uses its settings as saved in the database, even when the site
 |---|---|
 | Joomla | 6.x (tested on 6.1.3) |
 | PHP | 8.2 – 8.5 |
-| Balbooa Gridbox | Store (*Products*) app; tested with 2.20.3.1 |
+| Balbooa Gridbox | Store (*Products*) app; Gridbox 2 or Gridbox 3 (tested with 2.20.3.1, 2.20.5 and 3.0.0) |
 | Database | MySQL / MariaDB (full-text index used when available) |
 | PHP intl | optional: names sort in the order of the site language |
 
@@ -629,6 +631,7 @@ With a page cache (Gridbox performance cache, *System - Page Cache* or a proxy) 
 
 The full history of every version is in **[CHANGELOG.md](CHANGELOG.md)**. In short:
 
+* **2.0.0** — Works with Gridbox 3 as well as Gridbox 2: currencies, sales and badges as each version applies them, the magnifier of Gridbox 3 fields, Gridbox 3's cart refreshed after *Add to cart*; *Add to cart* in the results works again with Gridbox 2.20.5 and 3 (Joomla's form token).
 * **1.11.0** — Filters of technical data on the results page (maximum voltage, IP, measurement category, working temperature, temperature range) read from the tables of the descriptions; technical values read by the reader shared with Better Categories; other extensions add sections to the e-mail report (Better Categories: its filters); a cart addition counts only once the product is in the cart.
 * **1.10.1** — Short words found in another form (“pętla” finds “pętli”, “torby” the bags), technical values written “do + 50 °C”, “od - 40 do 125 °C” or “0° ... 40°C” read as ranges.
 * **1.10.0** — Product descriptions searched (*Description fields*) with the weight of descriptions, their technical values too; every candidate scored, so counts, filters and sortings see all the results; sorting by the price the cards show; the brand filter with several brands per product; words only in descriptions no longer push back better matches.

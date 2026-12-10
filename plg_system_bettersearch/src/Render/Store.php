@@ -35,6 +35,8 @@ final class Store
 
     private ?array $sales = null;
 
+    private ?bool $gridbox3 = null;
+
     private ?array $menu = null;
 
     /** @var array<int, object>|null */
@@ -247,6 +249,10 @@ final class Store
                 ->innerJoin($this->db->quoteName('#__gridbox_store_badges', 'b') . ' ON b.id = bm.badge_id')
                 ->where('bm.product_id IN (' . implode(',', array_map('intval', $ids)) . ')')
                 ->order('bm.product_id ASC, bm.order_list ASC, bm.id ASC');
+            if ($this->gridbox3()) {
+                // Gridbox 3 badges can be unpublished (the column is new in it)
+                $query->where('b.published = 1');
+            }
             foreach ($this->db->setQuery($query)->loadObjectList() ?: [] as $row) {
                 $out[(int) $row->product_id][] = $row;
             }
@@ -533,9 +539,13 @@ final class Store
         ];
     }
 
-    /** Price after the store sales: the first applicable sale (lowest id) is computed from the regular price, later ones are skipped (Gridbox's rule). */
+    /**
+     * Price after the store sales, computed from the regular price by one applicable sale: Gridbox 2
+     * takes the first one (lowest id), Gridbox 3 the last one (DiscountCalculator::calculate).
+     */
     private function salePrice(float $price, int $productId, string $variation, array $categories): float
     {
+        $result = $price;
         foreach ($this->sales() as $sale) {
             if (empty($sale->discount)) {
                 continue;
@@ -547,11 +557,14 @@ final class Store
                 default    => false,
             };
             if ($applies) {
-                return $price - ($sale->unit === '%' ? $price * ((float) $sale->discount / 100) : (float) $sale->discount);
+                $result = $price - ($sale->unit === '%' ? $price * ((float) $sale->discount / 100) : (float) $sale->discount);
+                if (!$this->gridbox3()) {
+                    return $result;
+                }
             }
         }
 
-        return $price;
+        return $result;
     }
 
     private function sales(): array
@@ -606,22 +619,38 @@ final class Store
             return $this->currency;
         }
         $this->currency = null;
-        try {
-            $query = $this->db->createQuery()
-                ->select($this->db->quoteName('key'))
-                ->from($this->db->quoteName('#__gridbox_api'))
-                ->where($this->db->quoteName('service') . ' = ' . $this->db->quote('store'));
-            $store = json_decode((string) $this->db->setQuery($query)->loadResult());
-        } catch (\Throwable $e) {
-            return null;
+        // Gridbox 3 keeps the currencies in a table of their own (the list of the store settings only
+        // fed its one-time migration); before that migration, and in Gridbox 2, the store settings
+        $list = [];
+        $auto = false;
+        if ($this->gridbox3()) {
+            try {
+                $list = $this->db->setQuery($this->db->createQuery()
+                    ->select('*')
+                    ->from($this->db->quoteName('#__gridbox_store_currencies'))
+                    ->where('published = 1')
+                    ->order('id ASC'))->loadObjectList() ?: [];
+                $auto = !empty(json_decode((string) $this->apiKey('currency_settings'))->auto);
+            } catch (\Throwable $e) {
+                $list = [];
+            }
         }
-        if (!is_object($store)) {
-            return null;
+        $store = null;
+        if (!$list) {
+            try {
+                $store = json_decode((string) $this->apiKey('store'));
+            } catch (\Throwable $e) {
+                return null;
+            }
+            if (!is_object($store)) {
+                return null;
+            }
+            $list = is_object($store->currencies ?? null) ? array_values(array_filter((array) ($store->currencies->list ?? []), 'is_object')) : [];
+            $auto = !empty($store->currencies->auto);
         }
 
-        // the same choice as Gridbox (StoreHelper::setCurrency): the default currency, the first one of
-        // the page language (only with Associations on), the first one matching the switcher cookie
-        $list     = is_object($store->currencies ?? null) ? array_values(array_filter((array) ($store->currencies->list ?? []), 'is_object')) : [];
+        // the same choice as Gridbox (StoreHelper::setCurrency, Currencies::get): the default currency, the
+        // first one of the page language (only with Associations on), the first one matching the switcher cookie
         $default  = null;
         foreach ($list as $item) {
             if (!empty($item->default)) {
@@ -651,14 +680,14 @@ final class Store
 
         $this->currency = $currency ?? (is_object($store->currency ?? null) ? $store->currency : null);
 
-        // with automatic exchange rates Gridbox replaces the rate of every non-default currency with the fetched one
-        if ($this->currency && $this->currency !== $default && !empty($store->currencies->auto) && isset($this->currency->code)) {
+        // with automatic exchange rates Gridbox replaces the rate of every non-default currency with the
+        // fetched one (Gridbox 3 only while the exchange rates service has a key)
+        if ($this->currency && $this->currency !== $default && $auto && isset($this->currency->code)) {
             try {
-                $query = $this->db->createQuery()
-                    ->select($this->db->quoteName('key'))
-                    ->from($this->db->quoteName('#__gridbox_api'))
-                    ->where($this->db->quoteName('service') . ' = ' . $this->db->quote('exchangerates_data'));
-                $rates = json_decode((string) $this->db->setQuery($query)->loadResult());
+                if ($this->gridbox3() && trim((string) $this->apiKey('exchangerates', true)) === '') {
+                    return $this->currency;
+                }
+                $rates = json_decode((string) $this->apiKey('exchangerates_data'));
                 $rate  = $rates->rates->{$this->currency->code} ?? null;
                 if (is_numeric($rate) && (float) $rate > 0) {
                     $this->currency       = clone $this->currency;
@@ -669,6 +698,42 @@ final class Store
         }
 
         return $this->currency;
+    }
+
+    /** Settings of a Gridbox service (#__gridbox_api); $published: only a published one (the column is new in Gridbox 3). */
+    private function apiKey(string $service, bool $published = false): ?string
+    {
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName('key'))
+            ->from($this->db->quoteName('#__gridbox_api'))
+            ->where($this->db->quoteName('service') . ' = ' . $this->db->quote($service));
+        if ($published) {
+            $query->where('published = 1');
+        }
+
+        return $this->db->setQuery($query)->loadResult();
+    }
+
+    /**
+     * Gridbox 3 or later, by the version Joomla keeps for the component: its rules for sales, badges and
+     * currencies differ from Gridbox 2's. Unknown = Gridbox 2's rules, as before.
+     */
+    private function gridbox3(): bool
+    {
+        if ($this->gridbox3 === null) {
+            try {
+                $manifest = json_decode((string) $this->db->setQuery($this->db->createQuery()
+                    ->select($this->db->quoteName('manifest_cache'))
+                    ->from($this->db->quoteName('#__extensions'))
+                    ->where($this->db->quoteName('element') . ' = ' . $this->db->quote('com_gridbox'))
+                    ->where($this->db->quoteName('type') . ' = ' . $this->db->quote('component')))->loadResult());
+                $this->gridbox3 = version_compare((string) ($manifest->version ?? '0'), '3', '>=');
+            } catch (\Throwable $e) {
+                $this->gridbox3 = false;
+            }
+        }
+
+        return $this->gridbox3;
     }
 
     public function format(float $price): string

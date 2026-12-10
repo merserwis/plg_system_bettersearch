@@ -2,6 +2,27 @@
 <updates>
     <update>
         <name>Better Search for Gridbox</name>
+        <description>Better Search for Gridbox 2.0.0: works with Gridbox 3 as well as Gridbox 2 — currencies, sales and badges as each version applies them, the magnifier of Gridbox 3 search fields, Gridbox 3's cart refreshed after Add to cart; Add to cart in the results works again with Gridbox 2.20.5 and Gridbox 3 (Joomla's form token). All changes: https://github.com/merserwis/plg_system_bettersearch/blob/main/CHANGELOG.md</description>
+        <element>pkg_bettersearch</element>
+        <type>package</type>
+        <client>site</client>
+        <version>2.0.0</version>
+        <changelogurl>https://raw.githubusercontent.com/merserwis/plg_system_bettersearch/main/changelog.xml</changelogurl>
+        <infourl title="Better Search for Gridbox">https://github.com/merserwis/plg_system_bettersearch</infourl>
+        <downloads>
+            <downloadurl type="full" format="zip">https://github.com/merserwis/plg_system_bettersearch/releases/download/v2.0.0/pkg_bettersearch-2.0.0.zip</downloadurl>
+        </downloads>
+        <sha256>47c23507298807a420b9829ec540343cc5408be88c9f78e3651de1cbd644dc31</sha256>
+        <tags>
+            <tag>stable</tag>
+        </tags>
+        <maintainer>Merserwis</maintainer>
+        <maintainerurl>https://github.com/merserwis/</maintainerurl>
+        <targetplatform name="joomla" version="6\..*"/>
+        <php_minimum>8.2</php_minimum>
+    </update>
+    <update>
+        <name>Better Search for Gridbox</name>
         <description>Better Search for Gridbox 1.11.0: filters of technical data on the results page (maximum voltage, IP, measurement category, working temperature, temperature range) read from the tables of the descriptions; technical values read by the reader shared with Better Categories; Better Categories can add the statistics of its filters to the e-mail report; a cart addition counts only once the product is in the cart; the shop is indexed again once after the update. All changes: https://github.com/merserwis/plg_system_bettersearch/blob/main/CHANGELOG.md</description>
         <element>pkg_bettersearch</element>
         <type>package</type>

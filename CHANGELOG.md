@@ -2,6 +2,26 @@
 
 All changes of **Better Search for Gridbox**, newest first. Each version is also published as a [GitHub release](https://github.com/merserwis/plg_system_bettersearch/releases) with its installation package.
 
+## 2.0.0 — 2026-12-10
+
+### ✨ New
+
+- **Works with Gridbox 3 as well as Gridbox 2:** Gridbox 3 was rebuilt from the ground up (new markup, its own currencies, sales and cart). Better Search now follows each version's own rules, so the results show what the store will charge, on Gridbox 3 and on Gridbox 2. Nothing changes for a site that stays on Gridbox 2.
+  - **Currencies:** on Gridbox 3 they are read from its new list of currencies (*Currencies* in Gridbox 3): a currency added, changed or unpublished there is shown so in the results, with its exchange rate (automatic rates only while the exchange rates service has a key, as in Gridbox 3).
+  - **Sales:** when several store sales apply to a product, the price is that of the sale the version itself applies: the first one on Gridbox 2, the last one on Gridbox 3.
+  - **Badges:** product badges unpublished in Gridbox 3 are no longer shown.
+  - **The magnifier** of a Gridbox 3 search field (an SVG icon) searches on a click, like the one of Gridbox 2 (setting *Magnifier icon searches*).
+  - **The cart of Gridbox 3** is refreshed after *Add to cart* in the results (its count and total) and opens, as after Gridbox's own button.
+
+### 🐞 Fixes
+
+- ***Add to cart* in the results works again with Gridbox 2.20.5 and Gridbox 3:** their store refuses a request without Joomla's form token of the visitor's session, so the button said "Not added" and nothing was put into the cart. The token is now asked for at the click, as Gridbox's own buttons do (never written into the page, so a page cache cannot keep it). Older versions of Gridbox, which ask for none, are not affected.
+
+### 🔧 Under the hood
+
+- The version of Gridbox is told by what it has, not guessed from the page: the markup by the page itself (Gridbox 3 changes the markup of Gridbox 2 pages at every display, also pages never saved in it), the form token by the methods of Gridbox's controller, the currencies by Gridbox 3's table (before Gridbox 3 has moved them there, the store settings as before), the rules of sales and badges by the version Joomla keeps for Gridbox.
+- `tools/gridbox_check.py` and `tools/gridbox_browser_check.mjs`: prices, currencies, sales and badges compared with Gridbox's own, and the magnifier, the microphone and *Add to cart* (with the conversion counted) in a browser, on a test site with Gridbox 2 or Gridbox 3; every change to the shop is put back.
+
 ## 1.11.0 — 2026-11-23
 
 ### ✨ New

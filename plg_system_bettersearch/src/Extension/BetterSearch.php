@@ -52,7 +52,7 @@ use Merserwis\Plugin\System\BetterSearch\Render\Themes;
 
 final class BetterSearch extends CMSPlugin implements SubscriberInterface
 {
-    public const VERSION = '1.11.0';
+    public const VERSION = '2.0.0';
 
     /** Log file of the plugin, in Joomla's log folder. */
     public const LOG_FILE = 'plg_system_bettersearch.php';
@@ -1917,6 +1917,8 @@ final class BetterSearch extends CMSPlugin implements SubscriberInterface
             'recent'     => (bool) $p->get('live_recent', 1),
             'recentLimit' => max(1, min(20, (int) $p->get('live_recent_limit', 5))),
             'cart'       => Uri::root(true) . '/index.php?option=com_gridbox&view=editor&task=store.addProductToCart',
+            // Gridbox's store refuses a POST without Joomla's form token: asked for at the click, as Gridbox does (a page cache must not keep it)
+            'cartToken'  => ($task = $this->gridboxTokenTask()) !== '' ? Uri::root(true) . '/index.php?option=com_gridbox&task=auth.' . $task : '',
             'cartAfter'  => (string) $p->get('cart_after', 'cart') === 'message' ? 'message' : 'cart',
             // speech recognition of the browser; the script shows the microphone only where it works
             'voice'      => $voice === '' ? false : [
@@ -3989,6 +3991,22 @@ final class BetterSearch extends CMSPlugin implements SubscriberInterface
             Log::add(get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine(), Log::ERROR, 'plg_system_bettersearch');
         } catch (\Throwable $ignored) {
         }
+    }
+
+    /** Task of Gridbox's controller that gives Joomla's form token: Gridbox 3 getFormToken, Gridbox 2.20.5 getSessionToken, older ones none (''). */
+    private function gridboxTokenTask(): string
+    {
+        $auth = 'Balbooa\\Component\\Gridbox\\Site\\Controller\\AuthController';
+        try {
+            foreach (['getFormToken', 'getSessionToken'] as $task) {
+                if (method_exists($auth, $task)) {
+                    return $task;
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return '';
     }
 
     private ?Store $storeHelper = null;

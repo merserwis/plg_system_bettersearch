@@ -3,6 +3,25 @@
     <changelog>
         <element>pkg_bettersearch</element>
         <type>package</type>
+        <version>2.0.0</version>
+        <fix>
+            <item>Add to cart in the results works again with Gridbox 2.20.5 and Gridbox 3</item>
+        </fix>
+        <addition>
+            <item>Works with Gridbox 3 as well as Gridbox 2</item>
+        </addition>
+        <change>
+            <item>The version of Gridbox is told by what it has, not guessed from the page: the markup...</item>
+            <item>Tools/gridbox_check.py and tools/gridbox_browser_check.mjs: prices, currencies, sales...</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_bettersearch/releases/tag/v2.0.0" target="_blank" rel="noopener noreferrer">The full list of changes of 2.0.0 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_bettersearch/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_bettersearch</element>
+        <type>package</type>
         <version>1.11.0</version>
         <fix>
             <item>A cart addition counts only when the product is in the cart</item>

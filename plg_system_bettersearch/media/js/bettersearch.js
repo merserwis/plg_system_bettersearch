@@ -952,8 +952,8 @@
 
         window.addEventListener('click', function (e) {
             var t = e.target;
-            // the magnifier icon of a Gridbox search field: search (Gridbox would clear the field)
-            var icon = t.closest && t.closest('.ba-search-wrapper > i');
+            // the magnifier icon of a Gridbox search field (Gridbox 2: <i>, Gridbox 3: <svg>): search (Gridbox 2 would clear the field)
+            var icon = t.closest && t.closest('.ba-search-wrapper > i, .ba-search-wrapper > svg');
             if (icon) {
                 var input = icon.parentNode.querySelector('input');
                 if (matches(input)) {
@@ -1179,12 +1179,35 @@
         data.append('variation', '');
         data.append('extra_options', '{}');
         data.append('booking', '{}');
-        fetch(cfg.cart, { method: 'POST', body: data, credentials: 'same-origin' }).then(function (r) {
+        // Joomla's form token of the visitor's session goes with the request (Gridbox 2.20.5, Gridbox 3), as a field named by it
+        var token = cfg.cartToken ? fetch(cfg.cartToken + '&time=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+            return r.ok ? r.text() : '';
+        }).then(function (t) {
+            t = String(t).trim();
+            if (/^[0-9a-f]{32}$/.test(t)) {
+                data.append(t, '1');
+            }
+        }) : Promise.resolve();
+        token.then(function () {
+            return fetch(cfg.cart, { method: 'POST', body: data, credentials: 'same-origin' });
+        }).then(function (r) {
             if (!r.ok) {
                 throw new Error(r.status);
             }
             btn.classList.add('is-done');
             btn.textContent = '✓ ' + cfg.texts.added;
+            // Gridbox 3: its cart element's class (a page without that element has none)
+            if (typeof PluginCart !== 'undefined') {
+                try {
+                    PluginCart.refresh();
+                    if (cfg.cartAfter === 'cart') {
+                        close();
+                        PluginCart.show();
+                    }
+                } catch (err) {
+                }
+                return;
+            }
             var gb = window.app;
             if (gb && gb.storeCart && typeof gb.storeCart.updateCartTotal === 'function') {
                 try {
